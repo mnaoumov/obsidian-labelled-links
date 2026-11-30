@@ -43,7 +43,7 @@ describe('Relations code block', () => {
             await waitUntil({
               predicate: () => {
                 const blockEl = leaf.view.containerEl.querySelector(':scope .markdown-preview-view .labelled-links-relations-code-block');
-                rows = [...blockEl?.querySelectorAll('.labelled-links-relations-group') ?? []].map((groupEl) => `${groupEl.querySelector('.labelled-links-relations-group-title')?.textContent ?? ''}: ${[...groupEl.querySelectorAll('.labelled-links-relation-link')].map((el) => el.textContent).join(', ')}`);
+                rows = [...(blockEl?.querySelectorAll('.labelled-links-relations-group') ?? [])].map((groupEl) => `${groupEl.querySelector('.labelled-links-relations-group-title')?.textContent ?? ''}: ${[...groupEl.querySelectorAll('.labelled-links-relation-link')].map((el) => el.textContent).join(', ')}`);
                 return rows.length === expectedCount;
               }
             });

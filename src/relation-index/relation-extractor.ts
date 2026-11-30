@@ -167,7 +167,7 @@ export function extractReferences(params: ExtractReferencesParams): ExtractedRef
     references.push({ label: getPropertyLabel(reference.key), labelForm: LabelForm.Property, reference });
   }
 
-  const bodyReferences = [...cache.links ?? [], ...cache.embeds ?? []].sort(compareByOffset);
+  const bodyReferences = [...(cache.links ?? []), ...(cache.embeds ?? [])].sort(compareByOffset);
   if (bodyReferences.length === 0) {
     return references;
   }

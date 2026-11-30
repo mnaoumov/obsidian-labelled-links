@@ -441,7 +441,7 @@ export class RelationRegistry {
       if (inverseLabel !== undefined && inverseLabel !== null) {
         return inverseLabel;
       }
-      pending.push(...this.superLabels.get(currentKey) ?? []);
+      pending.push(...(this.superLabels.get(currentKey) ?? []));
     }
     return null;
   }

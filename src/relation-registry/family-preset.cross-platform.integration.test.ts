@@ -36,7 +36,7 @@ describe('Family preset', () => {
 
           function readPane(): PaneSection[] {
             const viewEl = activeDocument.querySelector('.labelled-links-relations-view');
-            return [...viewEl?.querySelectorAll('.labelled-links-relations-section') ?? []].map((sectionEl) => ({
+            return [...(viewEl?.querySelectorAll('.labelled-links-relations-section') ?? [])].map((sectionEl) => ({
               groups: [...sectionEl.querySelectorAll('.labelled-links-relations-group')].map((groupEl) => ({
                 label: groupEl.querySelector('.labelled-links-relations-group-title')?.textContent ?? '',
                 rows: [...groupEl.querySelectorAll('.labelled-links-relation-link')].map((linkEl) => linkEl.textContent)
