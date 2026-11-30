@@ -1,5 +1,30 @@
 # CHANGELOG
 
+## 1.3.0
+
+This release has 2 new features, 1 fix and 9 documentation changes. 7 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
+
+### New
+
+- list a note's relations inside a note with a labelled-links code block
+- suggest registry labels while typing a label
+
+### Fixed
+
+- load again after an update or Hot Reload instead of failing on an already published API
+
+### Documentation
+
+- **readme:** add the missing comma to the Debugging section
+- write the remaining command names as code
+- write command names as one code span
+- say the Open demo vault command is desktop-only
+- **readme:** refresh the See also table with three similar plugins
+- **readme:** use the plugin badge line with Obsidian downloads, minimum version and CI
+- **changelog:** regroup the published release notes for readers
+- make issue attachments optional and strongly encouraged
+- link to the Obsidian resources page
+
 ## 1.2.0
 
 This release has 5 new features and 5 documentation changes. 9 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
