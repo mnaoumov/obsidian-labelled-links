@@ -66,4 +66,4 @@ caption: Rebuild the relation index
 require('/demoSetup.ts').rebuildRelationIndex(app);
 ```
 
-Manual equivalent: open the Command Palette (`Ctrl+P` / `Cmd+P`) and run **`Labelled Links`: Rebuild relation index**.
+Manual equivalent: open the Command Palette (`Ctrl+P` / `Cmd+P`) and run `Labelled Links: Rebuild relation index`.
