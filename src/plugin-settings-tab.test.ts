@@ -103,7 +103,7 @@ describe('PluginSettingsTab', () => {
   it('shows the registry examples as rendered inline code', async () => {
     const { tab } = await createTab();
     const [setting] = renderRows(tab);
-    const codeEls = [...setting?.descEl.querySelectorAll('code') ?? []];
+    const codeEls = [...(setting?.descEl.querySelectorAll('code') ?? [])];
     expect(codeEls.map((codeEl) => codeEl.textContent)).toStrictEqual([
       'employee <-> employer',
       'spouse <-> spouse',
@@ -124,7 +124,7 @@ describe('PluginSettingsTab', () => {
     const { tab } = await createTab({ relationDefinitions: ['parent <-> kid'] });
     const [, setting] = renderRows(tab);
     expect(setting?.descEl.textContent).toContain(`Version ${FAMILY_PRESET.version}.`);
-    const itemEls = [...setting?.descEl.querySelectorAll(':scope .labelled-links-preset-lines li') ?? []];
+    const itemEls = [...(setting?.descEl.querySelectorAll(':scope .labelled-links-preset-lines li') ?? [])];
     expect(itemEls.map((itemEl) => itemEl.querySelector('code')?.textContent)).toStrictEqual(FAMILY_PRESET.lines);
     expect(itemEls.filter((itemEl) => itemEl.hasClass('labelled-links-preset-line-overridden')).map((itemEl) => itemEl.querySelector('code')?.textContent))
       .toStrictEqual(['parent <-> child']);

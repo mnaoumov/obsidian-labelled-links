@@ -62,7 +62,7 @@ describe('Link badges', () => {
             await waitUntil({
               predicate: () => {
                 const containerEl = leaf.view.containerEl.querySelector(containerSelector);
-                badges = [...containerEl?.querySelectorAll('.labelled-links-badge') ?? []].map((badgeEl) => ({
+                badges = [...(containerEl?.querySelectorAll('.labelled-links-badge') ?? [])].map((badgeEl) => ({
                   label: badgeEl.textContent,
                   linkText: readLinkText(badgeEl),
                   tooltip: badgeEl.getAttribute('aria-label') ?? ''
