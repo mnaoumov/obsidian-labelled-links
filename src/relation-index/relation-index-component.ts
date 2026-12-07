@@ -13,6 +13,7 @@ import {
   getPath,
   isMarkdownFile
 } from '@mnaoumov/obsidian-lib/file-system';
+import { ensureMetadataCacheReady } from '@mnaoumov/obsidian-lib/metadata-cache';
 import { AsyncEvents } from '@mnaoumov/typescript-lib/async-events';
 import { getLinkpath } from 'obsidian';
 
@@ -421,6 +422,7 @@ export class RelationIndexComponent extends LayoutReadyComponent {
   }
 
   protected override async onLayoutReady(): Promise<void> {
+    await ensureMetadataCacheReady(this.app);
     await this.indexAllNotes();
   }
 
