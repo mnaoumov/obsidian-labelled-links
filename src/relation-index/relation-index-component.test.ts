@@ -362,11 +362,24 @@ describe('RelationIndexComponent', () => {
     expect(index.getRelations('Alice.md', { label: 'employee' }).map((relation) => relation.targetPath)).toStrictEqual(['Carol.md']);
   });
 
-  it('indexes the vault once the layout is ready', async () => {
+  it('indexes the vault once the layout and the metadata cache are ready', async () => {
     const app = App.createConfigured__({ files: FILES });
+    const cleanCacheCallbacks: (() => void)[] = [];
+    // The mock metadata cache has no `onCleanCache`, so the test holds the callback itself.
+    Object.defineProperty(app.metadataCache, 'onCleanCache', {
+      configurable: true,
+      value: (callback: () => void): void => {
+        cleanCacheCallbacks.push(callback);
+      }
+    });
     const index = new RelationIndexComponent(app.asOriginalType__());
     index.load();
     app.workspace.setLayoutReady__();
+    await vi.waitUntil(() => cleanCacheCallbacks.length === 1);
+    expect(index.getStats().noteCount).toBe(0);
+    for (const callback of cleanCacheCallbacks) {
+      callback();
+    }
     await vi.waitUntil(() => index.getStats().noteCount === 3);
     expect(index.getStats()).toStrictEqual({ noteCount: 3, relationCount: 4 });
   });
