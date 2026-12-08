@@ -48,6 +48,10 @@ The demo vault's `fix-require-modules` (`CodeScript Toolkit`) is not in `communi
 
 Source layout: `src` holds the entry points (`main`, `plugin`), the generator-tracked settings files and the demo-vault and screenshot suites at its root, and one folder per subject: `relation-index/`, `relation-registry/`, `relations-pane/`, `link-badges/` and `plugin-api/`, each with its tests beside it. `scripts/` stays one file per `npm` script, as the template generates it.
 
+## The documentation site is the demo vault
+
+`https://mnaoumov.dev/obsidian-labelled-links/` is built from `demo-vault/` by `npm run docs:build` (`buildPluginDocsSite` from `@mnaoumov/obsidian-dev-toolkit/docs-site/plugin-docs-site`, configured in `scripts/docs-site-config.ts`), and deployed by `.github/workflows/build-pages.yml` on each release or a dispatch on `main`. A numbered vault-root note becomes `guides/<slug>/` with its number dropped (`03 Relations pane.md` is `guides/relations-pane/`), `00 Start.md` is the home page, and other notes are pages under `vault/`. Renaming a numbered note therefore moves its URL, which the README links to. The generated pages under `docs/src/content/docs/` are gitignored. `docs/api.md` sits outside `docs/src` and is not on the site.
+
 ## Design
 
 This is the starting point the owner approved. Refine it as the build goes.

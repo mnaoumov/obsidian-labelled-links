@@ -7,6 +7,7 @@
     "The key is `ignores`, depcheck's CLI-style rc name; `ignoreMatches` is the API-only spelling and is silently",
     "ignored in this file.",
     "",
+    "astro:content - not a package: a virtual module Astro generates during its content build, imported by `docs/src/content.config.ts`.",
     "@commitlint/cli - `.husky/commit-msg` runs it as the `commitlint` binary.",
     "cspell - run as a CLI by `scripts/spellcheck.ts`, configured by `cspell.json`.",
     "czg - run as a CLI by `scripts/commit.ts`.",
@@ -21,6 +22,7 @@
     "typescript-eslint - imported by nothing here -- the shared config brings its own -- but the `typescript` pin's check reads its `package.json` for the peer range."
   ],
   "ignores": [
+    "astro:content",
     "@commitlint/cli",
     "cspell",
     "czg",
