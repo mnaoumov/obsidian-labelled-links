@@ -14,6 +14,6 @@ jobs:
   release:
     # Checks the tag is the manifest version, builds, archives `demo-vault/`, publishes the release and attests its
     # Assets.
-    uses: mnaoumov/obsidian-dev-toolkit/.github/workflows/obsidian-plugin-release.yml@3.0.0
+    uses: mnaoumov/obsidian-dev-toolkit/.github/workflows/obsidian-plugin-release.yml@14.1.0
     with:
       package-manager: npm
