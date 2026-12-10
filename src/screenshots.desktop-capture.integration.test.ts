@@ -109,8 +109,12 @@ beforeAll(async () => {
         predicate: () => activeWindow.innerWidth === widthInPixels && activeWindow.innerHeight === heightInPixels
       });
 
-      // Each note opens with its own `# H1`, so the inline title would print every name twice.
-      app.vault.setConfig('showInlineTitle', false);
+      /*
+       * Each note opens with its own `# H1`, so the inline title would print every name twice. Set through the harness
+       * rather than `vault.setConfig`, so a late `vault.reloadConfig` cannot undo it before the shots.
+       */
+      await lib.useVaultConfig({ values: { showInlineTitle: false } });
+      app.updateInlineTitleDisplay();
     },
     input: { heightInPixels: HEIGHT_IN_PIXELS, widthInPixels: WIDTH_IN_PIXELS },
     vaultPath: vaultPath()
