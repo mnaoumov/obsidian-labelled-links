@@ -40,7 +40,7 @@
     "test:integration:desktop:performance": "jiti scripts/test-integration-desktop-performance.ts",
     "test:integration:no-app": "jiti scripts/test-integration-no-app.ts",
     "test:watch": "jiti scripts/test-watch.ts",
-    "version": "jiti scripts/version.ts"
+    "release": "jiti scripts/version.ts"
   },
   "resolutions": {
     "@codemirror/state": "6.7.6",
@@ -71,9 +71,9 @@
     "@codemirror/state": "6.7.6",
     "@codemirror/view": "6.43.13",
     "@commitlint/cli": "^21.3.0",
-    "@mnaoumov/obsidian-dev-toolkit": "^14.1.0",
+    "@mnaoumov/obsidian-dev-toolkit": "^15.4.0",
     "@mnaoumov/obsidian-lib": "^13.1.0",
-    "@mnaoumov/typescript-dev-toolkit": "^13.3.0",
+    "@mnaoumov/typescript-dev-toolkit": "^14.1.2",
     "@mnaoumov/typescript-lib": "^4.1.0",
     "@mnaoumov/typescript-test-toolkit": "^1.2.0",
     "@obsidian-typings/obsidian-public-latest": "^6.64.0",
@@ -94,7 +94,7 @@
     "markdownlint-cli2": "^0.24.2",
     "nano-staged": "^1.0.2",
     "obsidian": "^1.14.4",
-    "obsidian-integration-testing": "^18.2.0",
+    "obsidian-integration-testing": "^18.4.0",
     "obsidian-test-mocks": "^8.2.0",
     "satori": "^0.64.3",
     "satteri": "^0.11.7",
