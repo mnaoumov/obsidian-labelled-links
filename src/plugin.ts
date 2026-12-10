@@ -71,6 +71,7 @@ export class Plugin extends PluginBase {
 
     this.addChild(
       new PluginSettingsTabComponent({
+        gitHubRepo: 'mnaoumov/obsidian-labelled-links',
         plugin: this,
         pluginSettingsTab: new PluginSettingsTab({
           plugin: this,
