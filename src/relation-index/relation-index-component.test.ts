@@ -365,11 +365,19 @@ describe('RelationIndexComponent', () => {
   it('indexes the vault once the layout and the metadata cache are ready', async () => {
     const app = App.createConfigured__({ files: FILES });
     const cleanCacheCallbacks: (() => void)[] = [];
-    // The mock metadata cache has no `onCleanCache`, so the test holds the callback itself.
-    Object.defineProperty(app.metadataCache, 'onCleanCache', {
-      configurable: true,
-      value: (callback: () => void): void => {
-        cleanCacheCallbacks.push(callback);
+    let isCacheClean = false;
+    // The mock metadata cache lacks `initialized`, `isCacheClean` and `onCleanCache`, so the test drives the ready wait itself.
+    Object.defineProperties(app.metadataCache, {
+      initialized: { configurable: true, value: true },
+      isCacheClean: {
+        configurable: true,
+        value: (): boolean => isCacheClean
+      },
+      onCleanCache: {
+        configurable: true,
+        value: (callback: () => void): void => {
+          cleanCacheCallbacks.push(callback);
+        }
       }
     });
     const index = new RelationIndexComponent(app.asOriginalType__());
@@ -377,6 +385,7 @@ describe('RelationIndexComponent', () => {
     app.workspace.setLayoutReady__();
     await vi.waitUntil(() => cleanCacheCallbacks.length === 1);
     expect(index.getStats().noteCount).toBe(0);
+    isCacheClean = true;
     for (const callback of cleanCacheCallbacks) {
       callback();
     }
