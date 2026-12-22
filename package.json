@@ -73,7 +73,7 @@
     "@commitlint/cli": "^21.3.0",
     "@mnaoumov/obsidian-dev-toolkit": "^16.5.0",
     "@mnaoumov/obsidian-lib": "^14.1.0",
-    "@mnaoumov/typescript-dev-toolkit": "^15.5.0",
+    "@mnaoumov/typescript-dev-toolkit": "^15.6.0",
     "@mnaoumov/typescript-lib": "^4.2.1",
     "@mnaoumov/typescript-test-toolkit": "^1.2.0",
     "@obsidian-typings/obsidian-public-latest": "^6.66.0",
