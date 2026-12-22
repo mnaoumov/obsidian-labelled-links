@@ -1,0 +1,27 @@
+name: Attest Release Assets
+
+# A local `npm run release` publishes the release and uploads its assets itself, so this attests them once the release
+# is published. Dispatch it with a tag to attest a release whose attest run never happened:
+# `gh workflow run attest-release-assets.yml -f tag=1.3.0`. A release cut on CI by `release.yml` attests its own
+# assets.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The tag of the release whose assets to attest
+        required: true
+        type: string
+
+permissions:
+  id-token: write
+  contents: read
+  attestations: write
+
+jobs:
+  attest:
+    uses: mnaoumov/obsidian-dev-toolkit/.github/workflows/obsidian-plugin-attest-release-assets.yml@15.4.0
+    with:
+      tag: ${{ inputs.tag || '' }}
