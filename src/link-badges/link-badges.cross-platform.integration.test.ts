@@ -45,7 +45,7 @@ describe('Link badges', () => {
         notes.push(alice);
 
         try {
-          await waitUntil({ predicate: () => (app.metadataCache.getFileCache(alice)?.links?.length ?? 0) === 3 });
+          await waitUntil({ message: 'the note to be cached', predicate: () => (app.metadataCache.getFileCache(alice)?.links?.length ?? 0) === 3 });
           const leaf = app.workspace.getLeaf(true);
 
           // Live Preview keeps CodeMirror's widget buffers and the hidden `]]` between a link and its badge.
@@ -60,6 +60,7 @@ describe('Link badges', () => {
           async function readBadges(containerSelector: string): Promise<BadgeSnapshot[]> {
             let badges: BadgeSnapshot[] = [];
             await waitUntil({
+              message: `two badges in ${containerSelector}`,
               predicate: () => {
                 const containerEl = leaf.view.containerEl.querySelector(containerSelector);
                 badges = [...(containerEl?.querySelectorAll('.labelled-links-badge') ?? [])].map((badgeEl) => ({

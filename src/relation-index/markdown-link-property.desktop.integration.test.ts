@@ -32,8 +32,13 @@ describe('Markdown link in a property', () => {
         const bob = await createNote({ content: '# Bob\n', path: 'ML Bob.md' });
         const alice = await createNote({ content: '---\nchild: "[ML Bob](<ML Bob.md>)"\n---\n', path: 'ML Alice.md' });
         try {
+          // Obsidian announces a note's new metadata, which is what fills the index, before it resolves the note's links,
+          // So the index can hold the relation while `resolvedLinks` is still empty.
           await waitUntil({
-            predicate: () => api.getRelations('ML Bob.md', { direction: 'incoming' }).length === 1
+            message: 'the relation to be indexed and the link to be resolved',
+            predicate: () =>
+              api.getRelations('ML Bob.md', { direction: 'incoming' }).length === 1
+              && app.metadataCache.resolvedLinks['ML Alice.md']?.['ML Bob.md'] === 1
           });
           const frontmatterLinks = app.metadataCache.getFileCache(alice)?.frontmatterLinks ?? [];
           const resolvedLinks = { ...app.metadataCache.resolvedLinks['ML Alice.md'] };
@@ -41,6 +46,7 @@ describe('Markdown link in a property', () => {
 
           await app.fileManager.renameFile(bob, 'ML Robert.md');
           await waitUntil({
+            message: 'the property link to be rewritten after the rename',
             predicate: () => String(app.metadataCache.getFileCache(alice)?.frontmatter?.['child']).includes('Robert')
           });
           const contentAfterRename = await app.vault.read(alice);
