@@ -13,7 +13,12 @@ import {
   getPath,
   isMarkdownFile
 } from '@mnaoumov/obsidian-lib/file-system';
+import {
+  isFileSystemTimeoutError,
+  retryOnFileSystemTimeout
+} from '@mnaoumov/obsidian-lib/file-system-timeout';
 import { ensureMetadataCacheReady } from '@mnaoumov/obsidian-lib/metadata-cache';
+import { invokeAsyncSafely } from '@mnaoumov/typescript-lib/async';
 import { AsyncEvents } from '@mnaoumov/typescript-lib/async-events';
 import { getLinkpath } from 'obsidian';
 
@@ -29,6 +34,11 @@ import {
   RelationRegistry
 } from '../relation-registry/relation-registry.ts';
 import { extractReferences } from './relation-extractor.ts';
+
+/**
+ * How long the index waits before it reads again the notes a busy vault did not let it read.
+ */
+export const UNREAD_NOTES_RETRY_DELAY_IN_MILLISECONDS = 60_000;
 
 /**
  * Which end of a relation the queried note is.
@@ -229,11 +239,13 @@ type RelationIndexEventMap = {
 export class RelationIndexComponent extends LayoutReadyComponent {
   private readonly events = new AsyncEvents<RelationIndexEventMap>();
   private readonly incoming = new Map<string, Set<IndexedReference>>();
+  private isActive = false;
   private isResolutionStale = false;
   private readonly outgoing = new Map<string, IndexedReference[]>();
   private pathsChangedDuringIndexing: null | Set<string> = null;
   private registry = new RelationRegistry([]);
   private readonly sources = new Map<string, ExtractedReference[]>();
+  private unreadNotesTimeoutId: null | number = null;
 
   /**
    * Creates the index. It fills itself once the workspace layout is ready.
@@ -401,6 +413,11 @@ export class RelationIndexComponent extends LayoutReadyComponent {
     this.registerEvent(this.app.vault.on('create', this.markResolutionStale.bind(this)));
     this.registerEvent(this.app.vault.on('delete', this.handleDelete.bind(this)));
     this.registerEvent(this.app.vault.on('rename', this.handleRename.bind(this)));
+    this.isActive = true;
+    this.register(() => {
+      this.isActive = false;
+      this.cancelUnreadNotesRetry();
+    });
   }
 
   /**
@@ -438,6 +455,15 @@ export class RelationIndexComponent extends LayoutReadyComponent {
       incomingReferences.add(reference);
     }
     return indexedReferences;
+  }
+
+  private cancelUnreadNotesRetry(): void {
+    if (this.unreadNotesTimeoutId === null) {
+      return;
+    }
+
+    window.clearTimeout(this.unreadNotesTimeoutId);
+    this.unreadNotesTimeoutId = null;
   }
 
   private ensureResolved(): void {
@@ -545,17 +571,33 @@ export class RelationIndexComponent extends LayoutReadyComponent {
   }
 
   private async indexAllNotes(): Promise<void> {
+    this.cancelUnreadNotesRetry();
+    await this.indexNotes(this.app.vault.getMarkdownFiles());
+  }
+
+  /**
+   * Reads notes into the index. A note the vault is too busy to read is skipped, so it does not hold back the others,
+   * and read again a minute later.
+   *
+   * @param files - The notes.
+   */
+  private async indexNotes(files: readonly TFile[]): Promise<void> {
+    const unreadFiles: TFile[] = [];
     const pathsChangedDuringIndexing = new Set<string>();
     this.pathsChangedDuringIndexing = pathsChangedDuringIndexing;
     try {
-      for (const file of this.app.vault.getMarkdownFiles()) {
+      for (const file of files) {
         const metadata = this.app.metadataCache.getFileCache(file);
         if (!metadata) {
           continue;
         }
 
         const hasBodyLinks = (metadata.links?.length ?? 0) + (metadata.embeds?.length ?? 0) > 0;
-        const content = hasBodyLinks ? await this.app.vault.cachedRead(file) : '';
+        const content = hasBodyLinks ? await this.readNote(file) : '';
+        if (content === null) {
+          unreadFiles.push(file);
+          continue;
+        }
 
         // A `changed` event that arrived while this loop awaited carries newer text than the read above.
         if (pathsChangedDuringIndexing.has(file.path)) {
@@ -568,6 +610,7 @@ export class RelationIndexComponent extends LayoutReadyComponent {
       this.pathsChangedDuringIndexing = null;
     }
     this.markResolutionStale();
+    this.scheduleUnreadNotes(unreadFiles);
   }
 
   private markResolutionStale(): void {
@@ -582,6 +625,26 @@ export class RelationIndexComponent extends LayoutReadyComponent {
 
     const file = this.app.vault.getFileByPath(path);
     return doesPassPropertyFilters(filters, file ? this.app.metadataCache.getFileCache(file)?.frontmatter : null);
+  }
+
+  /**
+   * Reads a note, waiting out a busy vault.
+   *
+   * @param file - The note.
+   * @returns Its text, or `null` when the vault stayed busy through every retry.
+   */
+  private async readNote(file: TFile): Promise<null | string> {
+    try {
+      return await retryOnFileSystemTimeout({
+        operationFunction: () => this.app.vault.cachedRead(file),
+        operationName: `Read '${file.path}' for the relation index`
+      });
+    } catch (error) {
+      if (!isFileSystemTimeoutError(error)) {
+        throw error;
+      }
+      return null;
+    }
   }
 
   private removeResolvedReferences(sourcePath: string): IndexedReference[] {
@@ -610,6 +673,20 @@ export class RelationIndexComponent extends LayoutReadyComponent {
       sourcePath,
       targetPath: target?.path ?? linkpath
     };
+  }
+
+  private scheduleUnreadNotes(files: readonly TFile[]): void {
+    if (files.length === 0 || !this.isActive) {
+      return;
+    }
+
+    this.cancelUnreadNotesRetry();
+    this.unreadNotesTimeoutId = window.setTimeout(() => {
+      this.unreadNotesTimeoutId = null;
+      // A note edited since is already indexed from its `changed` event, and a deleted one is not a note any more.
+      const unreadFiles = files.filter((file) => !this.sources.has(file.path) && this.app.vault.getFileByPath(file.path) === file);
+      invokeAsyncSafely(() => this.indexNotes(unreadFiles));
+    }, UNREAD_NOTES_RETRY_DELAY_IN_MILLISECONDS);
   }
 
   private setReferences(params: RelationIndexComponentSetReferencesParams): void {
