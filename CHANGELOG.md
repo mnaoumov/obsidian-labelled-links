@@ -1,5 +1,26 @@
 # CHANGELOG
 
+## 1.4.0
+
+This release has 1 new feature, 1 fix and 6 documentation changes. 13 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
+
+### New
+
+- **settings:** link the update notice straight to the repository changelog
+
+### Fixed
+
+- **manifest:** give manifest.json the README's one-line description
+
+### Documentation
+
+- **ci:** name the desktop integration suite in the release workflow header
+- say releases are cut on CI from a dispatch
+- say properties instead of frontmatter in the README
+- move the README to the four-audience skeleton
+- record the hero film of a labelled link
+- build the documentation site from the demo vault
+
 ## 1.3.0
 
 This release has 2 new features, 1 fix and 9 documentation changes. 7 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
