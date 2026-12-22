@@ -76,7 +76,7 @@
     "@mnaoumov/typescript-dev-toolkit": "^15.6.0",
     "@mnaoumov/typescript-lib": "^4.2.1",
     "@mnaoumov/typescript-test-toolkit": "^1.2.0",
-    "@obsidian-typings/obsidian-public-latest": "^6.66.0",
+    "@obsidian-typings/obsidian-public-latest": "^6.67.0",
     "@resvg/resvg-js": "^2.6.2",
     "@tsconfig/strictest": "^2.0.9",
     "@types/node": "^26.6.12",
