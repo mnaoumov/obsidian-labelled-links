@@ -4,6 +4,7 @@ import type {
   TFile
 } from 'obsidian';
 
+import { retryOnFileSystemTimeout } from '@mnaoumov/obsidian-lib/file-system-timeout';
 import { invokeAsyncSafely } from '@mnaoumov/typescript-lib/async';
 import { ensureNonNullable } from '@mnaoumov/typescript-lib/type-guards';
 import {
@@ -301,7 +302,10 @@ export class RelationListRenderer {
       return '';
     }
 
-    const content = await this.app.vault.cachedRead(source);
+    const content = await retryOnFileSystemTimeout({
+      operationFunction: () => this.app.vault.cachedRead(source),
+      operationName: `Read '${source.path}' for the relations list`
+    });
     return content.split('\n')[relation.reference.position.start.line]?.trim() ?? '';
   }
 

@@ -1,9 +1,13 @@
+import { FILE_SYSTEM_TIMEOUT_MESSAGE } from '@mnaoumov/obsidian-lib/file-system-timeout';
 import { ensureNonNullable } from '@mnaoumov/typescript-lib/type-guards';
+import { waitForAllAsyncOperations } from '@mnaoumov/typescript-test-toolkit/async-operation-tracking';
 import {
   App,
   TFile
 } from 'obsidian-test-mocks/obsidian';
 import {
+  afterEach,
+  beforeEach,
   describe,
   expect,
   it,
@@ -21,7 +25,8 @@ import {
 } from '../relation-registry/relation-registry.ts';
 import {
   RelationDirection,
-  RelationIndexComponent
+  RelationIndexComponent,
+  UNREAD_NOTES_RETRY_DELAY_IN_MILLISECONDS
 } from './relation-index-component.ts';
 
 interface IndexFixture {
@@ -360,6 +365,97 @@ describe('RelationIndexComponent', () => {
 
     await index.rebuild();
     expect(index.getRelations('Alice.md', { label: 'employee' }).map((relation) => relation.targetPath)).toStrictEqual(['Carol.md']);
+  });
+
+  describe('while the vault is busy', () => {
+    let app: App;
+    let index: RelationIndexComponent;
+    let timedOutPaths: Set<string>;
+
+    beforeEach(async () => {
+      ({ app, index } = await createIndex());
+      timedOutPaths = new Set();
+      const cachedRead = app.vault.cachedRead.bind(app.vault);
+      vi.spyOn(app.vault, 'cachedRead').mockImplementation(async (file) => {
+        if (timedOutPaths.has(file.path)) {
+          throw new Error(FILE_SYSTEM_TIMEOUT_MESSAGE);
+        }
+        return await cachedRead(file);
+      });
+      vi.useFakeTimers();
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    });
+
+    afterEach(() => {
+      index.unload();
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    });
+
+    async function rebuildWhileTimingOut(...paths: readonly string[]): Promise<void> {
+      timedOutPaths = new Set(paths);
+      const rebuilding = index.rebuild();
+      await vi.advanceTimersByTimeAsync(UNREAD_NOTES_RETRY_DELAY_IN_MILLISECONDS / 2);
+      await rebuilding;
+    }
+
+    async function waitForRetry(): Promise<void> {
+      await vi.advanceTimersByTimeAsync(UNREAD_NOTES_RETRY_DELAY_IN_MILLISECONDS);
+      await waitForAllAsyncOperations();
+    }
+
+    it('retries a read that timed out', async () => {
+      vi.mocked(app.vault.cachedRead).mockRejectedValueOnce(new Error(FILE_SYSTEM_TIMEOUT_MESSAGE));
+      await rebuildWhileTimingOut();
+      expect(index.getStats()).toStrictEqual({ noteCount: 3, relationCount: 4 });
+      expect(console.warn).toHaveBeenCalledOnce();
+    });
+
+    it('skips a note that keeps timing out and reads it later', async () => {
+      await rebuildWhileTimingOut('Alice.md');
+      expect(index.getStats().noteCount).toBe(2);
+
+      timedOutPaths.clear();
+      await waitForRetry();
+      expect(index.getStats()).toStrictEqual({ noteCount: 3, relationCount: 4 });
+    });
+
+    it('does not read again a note edited or deleted meanwhile', async () => {
+      await rebuildWhileTimingOut('Alice.md', 'Carol.md');
+      timedOutPaths.clear();
+      await app.vault.modify(getFile(app, 'Alice.md'), 'employee:: [[Carol]]\n');
+      await app.fileManager.trashFile(getFile(app, 'Carol.md'));
+      vi.mocked(app.vault.cachedRead).mockClear();
+
+      await waitForRetry();
+      expect(app.vault.cachedRead).not.toHaveBeenCalled();
+      expect(index.getStats()).toStrictEqual({ noteCount: 2, relationCount: 1 });
+    });
+
+    it('drops the later read when the index is rebuilt or unloaded', async () => {
+      await rebuildWhileTimingOut('Alice.md');
+      await rebuildWhileTimingOut('Alice.md');
+      index.unload();
+      vi.mocked(app.vault.cachedRead).mockClear();
+      await waitForRetry();
+      expect(app.vault.cachedRead).not.toHaveBeenCalled();
+    });
+
+    it('schedules no later read when unloaded while it reads', async () => {
+      timedOutPaths = new Set(['Alice.md']);
+      const rebuilding = index.rebuild();
+      index.unload();
+      await vi.advanceTimersByTimeAsync(UNREAD_NOTES_RETRY_DELAY_IN_MILLISECONDS / 2);
+      await rebuilding;
+      vi.mocked(app.vault.cachedRead).mockClear();
+      await waitForRetry();
+      expect(app.vault.cachedRead).not.toHaveBeenCalled();
+    });
+
+    it('reports any other read failure', async () => {
+      vi.mocked(app.vault.cachedRead).mockRejectedValueOnce(new Error('disk full'));
+      await expect(index.rebuild()).rejects.toThrow('disk full');
+    });
   });
 
   it('indexes the vault once the layout and the metadata cache are ready', async () => {
