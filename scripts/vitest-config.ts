@@ -11,6 +11,11 @@ import { fileURLToPath } from 'node:url';
 const GLOBAL_SETUP_FILE = './scripts/vitest-global-setup.ts';
 
 /**
+ * Holds each desktop and performance suite until Obsidian's window draws, which it may not for seconds on a fresh machine.
+ */
+const FIRST_FRAME_SETUP_FILE = './scripts/vitest-wait-for-first-frame.ts';
+
+/**
  * The demo-vault button suite. It drives a real desktop Obsidian like the desktop project, but opens a
  * copy of the in-repo `demo-vault/` rather than an empty vault — hence its own `globalSetup` — and needs
  * its own file suffix so the desktop project does not also collect it and open it against a vault with no
@@ -169,7 +174,8 @@ export const config = defineObsidianPluginVitestConfig({
       project.globalSetup = [GLOBAL_SETUP_FILE];
       project.setupFiles = [
         'obsidian-integration-testing/vitest-setup',
-        '@mnaoumov/obsidian-dev-toolkit/integration-test-setup'
+        '@mnaoumov/obsidian-dev-toolkit/integration-test-setup',
+        ...(project === context.android ? [] : [FIRST_FRAME_SETUP_FILE])
       ];
     }
 
