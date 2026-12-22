@@ -1,11 +1,11 @@
 name: Release
 
 # Cuts a release on CI, with the tests first: start it from the Actions tab or with
-# `gh workflow run release.yml -f bump=patch`. The reusable workflow runs the gate on the head of the default branch,
-# prepares the release commit and tag, pushes the tag, builds, attests and publishes the release, and only then
-# fast-forwards the default branch. A local `npm run release` publishes by itself, and
-# `attest-release-assets.yml` attests its assets. There is no tag-push trigger: on a push the `inputs` context is
-# empty, so the boolean `dry-run` input gets '' and the run fails at startup.
+# `gh workflow run release.yml -f bump=patch`. The reusable workflow runs the gate and the desktop integration suite on
+# the head of the default branch, prepares the release commit and tag, pushes the tag, builds, attests and publishes the
+# release, and only then fast-forwards the default branch. A local `npm run release` publishes by itself, and
+# `attest-release-assets.yml` attests its assets. There is no tag-push trigger: on a push the `inputs` context is empty,
+# so the boolean `dry-run` input gets '' and the run fails at startup.
 
 on:
   workflow_dispatch:
