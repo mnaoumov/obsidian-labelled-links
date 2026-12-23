@@ -80,7 +80,7 @@ export class Plugin extends PluginBase {
       })
     );
 
-    const relationIndex = this.addChild(new RelationIndexComponent(this.app));
+    const relationIndex = this.addChild(new RelationIndexComponent(this.app, this.pluginNoticeComponent));
     let registry = pluginSettingsComponent.createRelationRegistry();
     function updateRegistry(): void {
       registry = pluginSettingsComponent.createRelationRegistry();
