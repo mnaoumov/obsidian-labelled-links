@@ -1,3 +1,4 @@
+import type { PluginNoticeComponent } from '@mnaoumov/obsidian-lib/components/plugin-notice-component';
 import type { PathOrFile } from '@mnaoumov/obsidian-lib/file-system';
 import type { AsyncEventRef } from '@mnaoumov/typescript-lib/async-events';
 import type {
@@ -8,7 +9,7 @@ import type {
   TFile
 } from 'obsidian';
 
-import { LayoutReadyComponent } from '@mnaoumov/obsidian-lib/components/layout-ready-component';
+import { MetadataCacheReadyComponent } from '@mnaoumov/obsidian-lib/components/metadata-cache-ready-component';
 import {
   getPath,
   isMarkdownFile
@@ -17,7 +18,6 @@ import {
   isFileSystemTimeoutError,
   retryOnFileSystemTimeout
 } from '@mnaoumov/obsidian-lib/file-system-timeout';
-import { ensureMetadataCacheReady } from '@mnaoumov/obsidian-lib/metadata-cache';
 import { invokeAsyncSafely } from '@mnaoumov/typescript-lib/async';
 import { AsyncEvents } from '@mnaoumov/typescript-lib/async-events';
 import { getLinkpath } from 'obsidian';
@@ -236,7 +236,7 @@ type RelationIndexEventMap = {
  * those only mark the resolution stale, and the next query re-resolves every reference from memory, without
  * reading any file.
  */
-export class RelationIndexComponent extends LayoutReadyComponent {
+export class RelationIndexComponent extends MetadataCacheReadyComponent {
   private readonly events = new AsyncEvents<RelationIndexEventMap>();
   private readonly incoming = new Map<string, Set<IndexedReference>>();
   private isActive = false;
@@ -248,12 +248,14 @@ export class RelationIndexComponent extends LayoutReadyComponent {
   private unreadNotesTimeoutId: null | number = null;
 
   /**
-   * Creates the index. It fills itself once the workspace layout is ready.
+   * Creates the index. It fills itself once the workspace layout and the metadata cache are ready.
    *
    * @param app - The Obsidian app.
+   * @param pluginNoticeComponent - Shows the notice that the index waits for Obsidian's indexing. Without it, the wait
+   * is silent.
    */
-  public constructor(app: App) {
-    super(app);
+  public constructor(app: App, pluginNoticeComponent?: PluginNoticeComponent) {
+    super(app, pluginNoticeComponent ? { pluginNoticeComponent } : {});
   }
 
   /**
@@ -438,8 +440,7 @@ export class RelationIndexComponent extends LayoutReadyComponent {
     this.triggerChanged(null);
   }
 
-  protected override async onLayoutReady(): Promise<void> {
-    await ensureMetadataCacheReady(this.app);
+  protected override async onMetadataCacheReady(): Promise<void> {
     await this.indexAllNotes();
   }
 

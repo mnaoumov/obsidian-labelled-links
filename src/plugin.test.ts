@@ -6,6 +6,7 @@ import type {
   PluginManifest
 } from 'obsidian';
 
+import { PluginNoticeComponent } from '@mnaoumov/obsidian-lib/components/plugin-notice-component';
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
 import { ensureNonNullable } from '@mnaoumov/typescript-lib/type-guards';
 import { strictProxy } from '@mnaoumov/typescript-test-toolkit/strict-proxy';
@@ -71,6 +72,19 @@ describe('Plugin', () => {
 
   it('extends the Obsidian Plugin class', () => {
     expect(Plugin.prototype).toBeInstanceOf(ObsidianPlugin);
+  });
+
+  it('shows the indexing notice while Obsidian indexes', async () => {
+    const showNoticeAfterDelay = vi.spyOn(PluginNoticeComponent.prototype, 'showNoticeAfterDelay');
+    // The mock metadata cache lacks `initialized`, which the wait for Obsidian's indexing reads.
+    Object.defineProperty(app.metadataCache, 'initialized', { configurable: true, value: true });
+    const plugin = new Plugin(app, manifest);
+    await plugin.onload();
+    App.fromOriginalType__(app).workspace.setLayoutReady__();
+    await vi.waitFor(() => {
+      expect(showNoticeAfterDelay).toHaveBeenCalledOnce();
+    });
+    plugin.unload();
   });
 
   it('registers the open pane, rebuild, report bug and open demo vault commands', async () => {
