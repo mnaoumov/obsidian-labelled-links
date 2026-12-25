@@ -60,8 +60,8 @@
     "css-what": "^8.1.0",
     "deepmerge-ts": "^8.0.3",
     "eslint": "$eslint",
-    "glob": "^15.0.9",
-    "katex": "^0.19.1",
+    "glob": "^15.0.12",
+    "katex": "^0.19.2",
     "parse5": "^8.1.1",
     "typescript": "$typescript"
   },
