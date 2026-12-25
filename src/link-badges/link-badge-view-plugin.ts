@@ -13,6 +13,7 @@ import type { AsyncEventRef } from '@mnaoumov/typescript-lib/async-events';
 import type { MarkdownFileInfo } from 'obsidian';
 
 import {
+  RangeSet,
   RangeSetBuilder,
   StateEffect
 } from '@codemirror/state';
@@ -38,9 +39,9 @@ import {
 } from './link-badge.ts';
 
 /**
- * Asks the badges of one editor to be rebuilt from the index.
+ * Replaces the badges of one editor with ones built from the changed index.
  */
-const refreshLinkBadgesEffect = StateEffect.define();
+const linkBadgesEffect = StateEffect.define<DecorationSet>();
 
 // `obsidian`'s declarations resolve `@codemirror/state` to its CommonJS typings and this module to its ESM ones, so
 // TypeScript sees two `StateField` classes where Obsidian loads one.
@@ -58,8 +59,14 @@ class LinkBadgeViewPluginValue implements PluginValue {
     this.decorations = this.buildDecorations(view.state);
     this.eventRef = relationIndex.on('changed', (paths) => {
       const filePath = getFilePath(view.state);
-      if (filePath !== null && (paths === null || paths.includes(filePath))) {
-        view.dispatch({ effects: refreshLinkBadgesEffect.of(null) });
+      if (filePath === null || (paths !== null && !paths.includes(filePath))) {
+        return;
+      }
+
+      const decorations = this.buildDecorations(view.state);
+      // A dispatch makes the editor measure and draw itself again, so one whose badges stay the same is left alone.
+      if (!RangeSet.eq([this.decorations], [decorations])) {
+        view.dispatch({ effects: linkBadgesEffect.of(decorations) });
       }
     });
   }
@@ -69,15 +76,20 @@ class LinkBadgeViewPluginValue implements PluginValue {
   }
 
   public update(update: ViewUpdate): void {
-    const shouldRebuild = getFilePath(update.state) !== this.filePath
-      || isLivePreview(update.state) !== isLivePreview(update.startState)
-      || update.transactions.some((transaction) => transaction.effects.some((effect) => effect.is(refreshLinkBadgesEffect)));
-
-    if (shouldRebuild) {
+    if (getFilePath(update.state) !== this.filePath || isLivePreview(update.state) !== isLivePreview(update.startState)) {
       this.decorations = this.buildDecorations(update.state);
-    } else if (update.docChanged) {
+      return;
+    }
+
+    if (update.docChanged) {
       // The cache has not seen this edit yet, so the badges move with the text until the next `changed` event.
       this.decorations = this.decorations.map(update.changes);
+    }
+
+    for (const effect of update.transactions.flatMap((transaction) => transaction.effects)) {
+      if (effect.is(linkBadgesEffect)) {
+        this.decorations = effect.value;
+      }
     }
   }
 
