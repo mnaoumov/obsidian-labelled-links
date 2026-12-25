@@ -1,5 +1,24 @@
 # CHANGELOG
 
+## 1.5.0
+
+This release has 2 new features, 3 fixes and 1 documentation change. 4 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
+
+### New
+
+- **commands:** add `Request a feature` and `Start a discussion`
+- **notices:** show a notice while waiting for Obsidian indexing
+
+### Fixed
+
+- **settings:** never save the defaults over settings that could not be read
+- **relation-index:** re-resolve links and refresh editors far less during a bulk rename
+- **relation-index:** read a note again when the vault is too busy
+
+### Documentation
+
+- **agents:** say what the release dry run refuses
+
 ## 1.4.0
 
 This release has 1 new feature, 1 fix and 6 documentation changes. 13 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
