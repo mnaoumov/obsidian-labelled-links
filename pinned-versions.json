@@ -42,6 +42,13 @@
       "section": "overrides",
       "why": "Clears GHSA-jmr9-qjv8-65gv (extract-zip unvalidated symlink path traversal). extract-zip is vulnerable at every published version, so there is nothing to override it to, and the direct dependency cannot be bumped either: even the newest webdriverio reaches extract-zip through @wdio/utils -> @puppeteer/browsers ^2.x. @puppeteer/browsers@3 replaced extract-zip with modern-tar, so forcing 3.x on @wdio/utils, the only consumer left on 2.x, removes the subtree. @wdio/utils imports only install, canDownload, resolveBuildId, detectBrowserPlatform, Browser, ChromeReleaseChannel, computeExecutablePath and the InstallOptions type, all still exported by 3.x, and both packages are ESM-only. Never take the `npm audit fix --force` remedy: it downgrades obsidian-integration-testing to 1.1.2."
     },
+    "css-what": {
+      "section": "overrides",
+      "why": "Clears GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942 and GHSA-9j36-46c5-8qff (css-what <8.1.0, patched in 8.1.0). Reached only through dev tooling: obsidian-integration-testing -> webdriverio -> cheerio -> cheerio-select (and its css-select 5.2.2), which declare css-what ^6.1.0, and astro -> svgo -> css-select 6, which declare css-what ^7.0.0. No direct bump gets there. 8.x is ESM-only, which the CommonJS css-select 5 loads through require(esm) on current Node. NEVER take the npm audit fix --force remedy: it downgrades obsidian-integration-testing to 1.1.2.",
+      "check": "node -e \"const fs=require('node:fs');process.stdout.write(JSON.parse(fs.readFileSync('node_modules/cheerio-select/package.json','utf8')).dependencies['css-what'])\"",
+      "expect": "^6.1.0",
+      "manualCheck": "Remove the override when cheerio-select, css-select and svgo all declare css-what ^8.1.0 or later. Re-run npm audit, the docs site build and the integration suites."
+    },
     "deepmerge-ts": {
       "check": "node -e \"const fs=require('node:fs');const path=['node_modules/obsidian-integration-testing/node_modules/@wdio/utils/package.json','node_modules/@wdio/utils/package.json'].find((candidate)=>fs.existsSync(candidate));process.stdout.write(JSON.parse(fs.readFileSync(path,'utf8')).dependencies['deepmerge-ts'])\"",
       "expect": "^7.0.3",
@@ -69,6 +76,13 @@
       "check": "node -e \"const fs=require('node:fs');process.stdout.write(JSON.parse(fs.readFileSync('node_modules/cheerio/package.json','utf8')).dependencies.parse5)\"",
       "expect": "^7.3.0",
       "manualCheck": "Remove the override when cheerio declares parse5 ^8.1.1 or later, or when obsidian-integration-testing no longer reaches cheerio 1.2. Re-run npm audit and the integration suites."
+    },
+    "satteri": {
+      "section": "devDependencies",
+      "why": "Held on 0.11 (tilde) so the sweep does not float it to 0.12.0 (published 2026-12-21), which npm cannot resolve: @mnaoumov/typescript-dev-toolkit 16.1.1 declares the optional peer satteri ^0.10.5 || ^0.11.6, and @astrojs/markdown-satteri 0.5.1 depends on satteri ^0.11.7.",
+      "check": "node -e \"const fs=require('node:fs');process.stdout.write(JSON.parse(fs.readFileSync('node_modules/@mnaoumov/typescript-dev-toolkit/package.json','utf8')).peerDependencies.satteri)\"",
+      "expect": "^0.10.5 || ^0.11.6",
+      "manualCheck": "Go back to a caret range once typescript-dev-toolkit peer-accepts satteri ^0.12.0 (and @astrojs/markdown-satteri depends on it). Re-run the sweep and the docs build."
     },
     "typescript": {
       "check": "node -e \"process.stdout.write(require('typescript-eslint/package.json').peerDependencies.typescript)\"",
