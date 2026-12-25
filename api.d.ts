@@ -212,7 +212,9 @@ export interface RelationsChangedEventPayload {
    * The paths of the notes whose relations may have changed, or `null` when any note's may have: after the
    * index is first filled or rebuilt, after a file is created, renamed or deleted, after the relation
    * definitions change, and after every change while the definitions hold a composition rule, since a derived
-   * relation can change when a note several links away does.
+   * relation can change when a note several links away does. While files are created, renamed and deleted in a
+   * row, the first is reported at once and the rest together, once the vault has been quiet for 2 seconds, or
+   * every 30 seconds until it is.
    */
   readonly paths: null | readonly string[];
 }

@@ -36,6 +36,16 @@ import {
 import { extractReferences } from './relation-extractor.ts';
 
 /**
+ * How long a burst of created, renamed and deleted files may hold back a report before the index makes one anyway.
+ */
+export const BURST_MAX_WAIT_IN_MILLISECONDS = 30_000;
+
+/**
+ * How long the vault has to stay quiet for a burst of created, renamed and deleted files to be over.
+ */
+export const BURST_QUIET_DELAY_IN_MILLISECONDS = 2000;
+
+/**
  * How long the index waits before it reads again the notes a busy vault did not let it read.
  */
 export const UNREAD_NOTES_RETRY_DELAY_IN_MILLISECONDS = 60_000;
@@ -235,9 +245,16 @@ type RelationIndexEventMap = {
  * both directions. Creating, renaming or deleting a file can change what OTHER notes' links resolve to, so
  * those only mark the resolution stale, and the next query re-resolves every reference from memory, without
  * reading any file.
+ *
+ * Listeners query the index on every `changed`, so one `changed` per file would re-resolve every reference each time
+ * while files are created, renamed and deleted in a row. The first of them is reported at once, and the ones that
+ * follow together, once the vault is quiet or {@link BURST_MAX_WAIT_IN_MILLISECONDS} have passed.
  */
 export class RelationIndexComponent extends MetadataCacheReadyComponent {
+  private burstReportedAt = 0;
+  private burstTimeoutId: null | number = null;
   private readonly events = new AsyncEvents<RelationIndexEventMap>();
+  private hasUnreportedBurstChange = false;
   private readonly incoming = new Map<string, Set<IndexedReference>>();
   private isActive = false;
   private isResolutionStale = false;
@@ -418,6 +435,7 @@ export class RelationIndexComponent extends MetadataCacheReadyComponent {
     this.isActive = true;
     this.register(() => {
       this.isActive = false;
+      this.cancelBurst();
       this.cancelUnreadNotesRetry();
     });
   }
@@ -456,6 +474,14 @@ export class RelationIndexComponent extends MetadataCacheReadyComponent {
       incomingReferences.add(reference);
     }
     return indexedReferences;
+  }
+
+  private cancelBurst(): void {
+    if (this.burstTimeoutId !== null) {
+      window.clearTimeout(this.burstTimeoutId);
+      this.burstTimeoutId = null;
+    }
+    this.hasUnreportedBurstChange = false;
   }
 
   private cancelUnreadNotesRetry(): void {
@@ -553,6 +579,16 @@ export class RelationIndexComponent extends MetadataCacheReadyComponent {
     );
   }
 
+  /**
+   * Ends the burst when nothing happened since its last report, or reports what did and waits for the quiet again.
+   */
+  private handleBurstTimeout(): void {
+    this.burstTimeoutId = null;
+    if (this.hasUnreportedBurstChange) {
+      this.reportBurst();
+    }
+  }
+
   private handleDelete(file: TAbstractFile): void {
     this.sources.delete(file.path);
     this.markResolutionStale();
@@ -610,13 +646,15 @@ export class RelationIndexComponent extends MetadataCacheReadyComponent {
     } finally {
       this.pathsChangedDuringIndexing = null;
     }
-    this.markResolutionStale();
+    this.isResolutionStale = true;
+    this.cancelBurst();
+    this.triggerChanged(null);
     this.scheduleUnreadNotes(unreadFiles);
   }
 
   private markResolutionStale(): void {
     this.isResolutionStale = true;
-    this.triggerChanged(null);
+    this.triggerStaleChanged();
   }
 
   private passesFilters(path: string, filters: readonly PropertyFilter[]): boolean {
@@ -661,6 +699,13 @@ export class RelationIndexComponent extends MetadataCacheReadyComponent {
     return references;
   }
 
+  private reportBurst(): void {
+    this.hasUnreportedBurstChange = false;
+    this.burstReportedAt = performance.now();
+    this.scheduleBurstTimeout();
+    this.triggerChanged(null);
+  }
+
   private resolveReference(sourcePath: string, reference: ExtractedReference): IndexedReference {
     const linkpath = getLinkpath(reference.reference.link);
     if (linkpath === '') {
@@ -674,6 +719,14 @@ export class RelationIndexComponent extends MetadataCacheReadyComponent {
       sourcePath,
       targetPath: target?.path ?? linkpath
     };
+  }
+
+  private scheduleBurstTimeout(): void {
+    if (this.burstTimeoutId !== null) {
+      window.clearTimeout(this.burstTimeoutId);
+    }
+    const remainingWaitInMilliseconds = this.burstReportedAt + BURST_MAX_WAIT_IN_MILLISECONDS - performance.now();
+    this.burstTimeoutId = window.setTimeout(this.handleBurstTimeout.bind(this), Math.min(BURST_QUIET_DELAY_IN_MILLISECONDS, remainingWaitInMilliseconds));
   }
 
   private scheduleUnreadNotes(files: readonly TFile[]): void {
@@ -697,7 +750,7 @@ export class RelationIndexComponent extends MetadataCacheReadyComponent {
     this.pathsChangedDuringIndexing?.add(sourcePath);
 
     if (this.isResolutionStale) {
-      this.triggerChanged(null);
+      this.triggerStaleChanged();
       return;
     }
 
@@ -732,5 +785,18 @@ export class RelationIndexComponent extends MetadataCacheReadyComponent {
     // A derived relation can change when a note several links away changes, and a shown label when the property
     // Of the note it describes does, so with rules or variants any note's may have.
     this.events.trigger('changed', this.registry.hasRules || this.registry.hasLabelVariants ? null : paths);
+  }
+
+  /**
+   * Reports a change that leaves the resolution stale: at once when it starts a burst, or with the rest of the burst.
+   */
+  private triggerStaleChanged(): void {
+    if (this.burstTimeoutId === null) {
+      this.reportBurst();
+      return;
+    }
+
+    this.hasUnreportedBurstChange = true;
+    this.scheduleBurstTimeout();
   }
 }

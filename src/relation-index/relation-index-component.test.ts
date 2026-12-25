@@ -1,3 +1,8 @@
+import type {
+  Mock,
+  MockInstance
+} from 'vitest';
+
 import { FILE_SYSTEM_TIMEOUT_MESSAGE } from '@mnaoumov/obsidian-lib/file-system-timeout';
 import { ensureNonNullable } from '@mnaoumov/typescript-lib/type-guards';
 import { waitForAllAsyncOperations } from '@mnaoumov/typescript-test-toolkit/async-operation-tracking';
@@ -24,6 +29,8 @@ import {
   RelationRegistry
 } from '../relation-registry/relation-registry.ts';
 import {
+  BURST_MAX_WAIT_IN_MILLISECONDS,
+  BURST_QUIET_DELAY_IN_MILLISECONDS,
   RelationDirection,
   RelationIndexComponent,
   UNREAD_NOTES_RETRY_DELAY_IN_MILLISECONDS
@@ -518,5 +525,108 @@ describe('RelationIndexComponent', () => {
     index.on('changed', onChanged);
     await app.vault.create('Dave.md', '# Dave\n');
     expect(onChanged).toHaveBeenCalledWith(null);
+  });
+});
+
+const BURST_EVENT_COUNT = 100;
+const BURST_EVENT_INTERVAL_IN_MILLISECONDS = 1000;
+// The links of `FILES`, each resolved once per full resolution.
+const LINK_COUNT = 5;
+
+interface BurstFixture extends IndexFixture {
+  readonly onChanged: Mock<(paths: null | readonly string[]) => void>;
+  readonly resolveSpy: MockInstance;
+}
+
+/**
+ * Creates an index with a listener that queries it on every change, as the pane and the badges do.
+ *
+ * @returns The fixture, on a fake clock, with no burst under way.
+ */
+async function createBurstFixture(): Promise<BurstFixture> {
+  vi.useFakeTimers();
+  const { app, index } = await createIndex();
+  const onChanged = vi.fn<(paths: null | readonly string[]) => void>(() => {
+    index.getRelations('Alice.md');
+  });
+  index.on('changed', onChanged);
+  index.getRelations('Alice.md');
+  await vi.advanceTimersByTimeAsync(BURST_MAX_WAIT_IN_MILLISECONDS);
+  onChanged.mockClear();
+  const resolveSpy = vi.spyOn(app.metadataCache, 'getFirstLinkpathDest');
+  return { app, index, onChanged, resolveSpy };
+}
+
+describe('RelationIndexComponent during a burst of vault events', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('resolves every link twice at most for any number of events in a row', async () => {
+    const { app, onChanged, resolveSpy } = await createBurstFixture();
+    const file = getFile(app, 'Bob.md');
+    for (let index = 0; index < BURST_EVENT_COUNT; index++) {
+      app.vault.trigger('rename', file, 'Old.md');
+    }
+    // The first leaves the resolution current, the rest are collected, and so is an edit made meanwhile.
+    app.metadataCache.trigger('changed', file, '# Bob\n', {});
+    await vi.advanceTimersByTimeAsync(BURST_MAX_WAIT_IN_MILLISECONDS);
+    expect(onChanged).toHaveBeenCalledTimes(2);
+    expect(resolveSpy).toHaveBeenCalledTimes(2 * LINK_COUNT);
+  });
+
+  it('reports a slow burst once per longest wait, and its end once the vault is quiet', async () => {
+    const { app, onChanged, resolveSpy } = await createBurstFixture();
+    const file = getFile(app, 'Bob.md');
+    for (let index = 0; index < BURST_EVENT_COUNT; index++) {
+      app.vault.trigger('rename', file, 'Old.md');
+      await vi.advanceTimersByTimeAsync(BURST_EVENT_INTERVAL_IN_MILLISECONDS);
+    }
+    await vi.advanceTimersByTimeAsync(BURST_QUIET_DELAY_IN_MILLISECONDS);
+
+    // The first event, one report per longest wait, and the end.
+    const expectedCount = 1 + Math.floor(BURST_EVENT_COUNT * BURST_EVENT_INTERVAL_IN_MILLISECONDS / BURST_MAX_WAIT_IN_MILLISECONDS) + 1;
+    expect(onChanged).toHaveBeenCalledTimes(expectedCount);
+    expect(resolveSpy).toHaveBeenCalledTimes(expectedCount * LINK_COUNT);
+  });
+
+  it('reports a single event at once and only once, and the next one after the quiet at once again', async () => {
+    const { app, onChanged } = await createBurstFixture();
+    const file = getFile(app, 'Bob.md');
+    app.vault.trigger('rename', file, 'Old.md');
+    expect(onChanged).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(BURST_QUIET_DELAY_IN_MILLISECONDS);
+    expect(onChanged).toHaveBeenCalledTimes(1);
+    app.vault.trigger('rename', file, 'Old.md');
+    expect(onChanged).toHaveBeenCalledTimes(2);
+  });
+
+  it('answers a query made during the burst from the current files', async () => {
+    const { app, index } = await createBurstFixture();
+    app.vault.trigger('rename', getFile(app, 'Bob.md'), 'Old.md');
+    app.vault.trigger('delete', getFile(app, 'Carol.md'));
+    expect(index.getRelations('Carol.md', { direction: RelationDirection.Outgoing })).toStrictEqual([]);
+  });
+
+  it('reports a finished rebuild at once, and what it covers not again', async () => {
+    const { app, index, onChanged } = await createBurstFixture();
+    const file = getFile(app, 'Bob.md');
+    app.vault.trigger('rename', file, 'Old.md');
+    app.vault.trigger('rename', file, 'Old.md');
+    expect(onChanged).toHaveBeenCalledTimes(1);
+    await index.rebuild();
+    expect(onChanged).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(BURST_MAX_WAIT_IN_MILLISECONDS);
+    expect(onChanged).toHaveBeenCalledTimes(2);
+  });
+
+  it('reports nothing once unloaded, because the plugin is gone', async () => {
+    const { app, index, onChanged } = await createBurstFixture();
+    const file = getFile(app, 'Bob.md');
+    app.vault.trigger('rename', file, 'Old.md');
+    app.vault.trigger('rename', file, 'Old.md');
+    index.unload();
+    await vi.advanceTimersByTimeAsync(BURST_MAX_WAIT_IN_MILLISECONDS);
+    expect(onChanged).toHaveBeenCalledTimes(1);
   });
 });
