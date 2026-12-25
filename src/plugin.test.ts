@@ -87,14 +87,19 @@ describe('Plugin', () => {
     plugin.unload();
   });
 
-  it('registers the open pane, rebuild, report bug and open demo vault commands', async () => {
+  it('registers the community, open pane, rebuild and open demo vault commands', async () => {
     const plugin = new Plugin(app, manifest);
     const addCommandSpy = vi.spyOn(plugin, 'addCommand');
     await plugin.onload();
-    expect(addCommandSpy).toHaveBeenCalledWith(expect.objectContaining({ id: 'open-relations-pane' }));
-    expect(addCommandSpy).toHaveBeenCalledWith(expect.objectContaining({ id: 'rebuild-relation-index' }));
-    expect(addCommandSpy).toHaveBeenCalledWith(expect.objectContaining({ id: 'report-bug' }));
-    expect(addCommandSpy).toHaveBeenCalledWith(expect.objectContaining({ id: 'open-demo-vault' }));
+    const ids = addCommandSpy.mock.calls.map(([command]) => command.id);
+    expect(ids.slice(ids.indexOf('report-bug'))).toStrictEqual([
+      'report-bug',
+      'request-feature',
+      'start-discussion',
+      'open-relations-pane',
+      'rebuild-relation-index',
+      'open-demo-vault'
+    ]);
   });
 
   it('registers the relations pane, which the open pane command shows', async () => {

@@ -1,6 +1,5 @@
 import type { PluginApiDeclaration } from '@mnaoumov/obsidian-lib/plugin/plugin-api';
 
-import { OpenBugReportCommandHandler } from '@mnaoumov/obsidian-lib/command-handlers/open-bug-report-command-handler';
 import { OpenDemoVaultCommandHandler } from '@mnaoumov/obsidian-lib/command-handlers/open-demo-vault-command-handler';
 import { PluginSettingsTabComponent } from '@mnaoumov/obsidian-lib/components/plugin-settings-tab-component';
 import { PluginDataHandler } from '@mnaoumov/obsidian-lib/data-handler';
@@ -36,8 +35,14 @@ import {
   RelationsView
 } from './relations-pane/relations-view.ts';
 
+const GITHUB_REPO = 'mnaoumov/obsidian-labelled-links';
+
 export class Plugin extends PluginBase {
   private labelledLinksApi: LabelledLinksApiImpl | null = null;
+
+  protected override getGitHubRepo(): string {
+    return GITHUB_REPO;
+  }
 
   /**
    * Declares the API for the base to publish, once `onloadImpl` has built it.
@@ -71,7 +76,8 @@ export class Plugin extends PluginBase {
 
     this.addChild(
       new PluginSettingsTabComponent({
-        gitHubRepo: 'mnaoumov/obsidian-labelled-links',
+        commandHandlerComponent: this.commandHandlerComponent,
+        gitHubRepo: GITHUB_REPO,
         plugin: this,
         pluginSettingsTab: new PluginSettingsTab({
           plugin: this,
@@ -147,11 +153,6 @@ export class Plugin extends PluginBase {
       new RebuildRelationIndexCommandHandler({
         pluginNoticeComponent: this.pluginNoticeComponent,
         relationIndex
-      }),
-      new OpenBugReportCommandHandler({
-        app: this.app,
-        gitHubRepo: 'mnaoumov/obsidian-labelled-links',
-        pluginId: this.manifest.id
       }),
       new OpenDemoVaultCommandHandler({
         app: this.app,
