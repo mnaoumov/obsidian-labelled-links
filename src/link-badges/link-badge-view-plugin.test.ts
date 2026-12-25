@@ -125,12 +125,30 @@ describe('createLinkBadgeExtension', () => {
     expect(view.contentDOM.querySelector('.labelled-links-badge')).toBe(badgeEl);
   });
 
+  it('keeps the badges when another extension sends an effect, such as a scroll', async () => {
+    const { view } = await createView();
+    const badges = readBadges(view);
+    view.dispatch({ effects: EditorView.scrollIntoView(0) });
+    expect(badges).toHaveLength(1);
+    expect(readBadges(view)).toEqual(badges);
+  });
+
   it('rebuilds the badges when the index changes for the note', async () => {
     const { index, view } = await createView();
     index.setRegistry(new RelationRegistry([]));
     await vi.waitFor(() => {
       expect(readBadges(view)).toEqual([`${String(DAN_LINK_END)} Dan is Alice's spouse\nNo inverse label is registered for "spouse".`]);
     });
+  });
+
+  it('names the renamed note as soon as the editor updates, while the index still holds the change back', async () => {
+    const { app, view } = await createView();
+    // The first rename is reported at once, so the second one waits for the vault to be quiet.
+    await app.vault.rename(ensureNonNullable(app.vault.getFileByPath('Carol.md')), 'Caroline.md');
+    await app.vault.rename(ensureNonNullable(app.vault.getFileByPath('Alice.md')), 'Alicia.md');
+    expect(readBadges(view)).toEqual([`${String(DAN_LINK_END)} Dan is Alice's spouse\nAlice is Dan's spouse`]);
+    view.dispatch({ selection: { anchor: 1 } });
+    expect(readBadges(view)).toEqual([`${String(DAN_LINK_END)} Dan is Alicia's spouse\nAlicia is Dan's spouse`]);
   });
 
   it('leaves the badges alone when the index changes for another note only', async () => {
@@ -141,6 +159,20 @@ describe('createLinkBadgeExtension', () => {
     await vi.waitFor(() => {
       expect(dispatchSpy).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it('leaves the editor alone when the index changes but the badges stay the same', async () => {
+    const { app, index, view } = await createView();
+    const dispatchSpy = vi.spyOn(view, 'dispatch');
+    const onChanged = vi.fn();
+    index.on('changed', onChanged);
+    // Another note was created, so any note's relations may have changed, but the badges in this one did not.
+    await app.vault.create('Eve.md', '# Eve\n');
+    await vi.waitFor(() => {
+      expect(onChanged).toHaveBeenCalledWith(null);
+    });
+    expect(dispatchSpy).not.toHaveBeenCalled();
+    expect(readBadges(view)).toHaveLength(1);
   });
 
   it('stops listening to the index once the editor is gone', async () => {

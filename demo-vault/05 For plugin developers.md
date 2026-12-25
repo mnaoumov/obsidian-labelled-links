@@ -98,6 +98,8 @@ Manual equivalent: open [Alice](<./Materials/01 Relations/Alice.md>) and read th
 
 The `labelled-links:relations-changed` event fires on `app.workspace` after the index has changed, so `getRelations` already reflects it by the time your callback runs. Its payload names the notes whose relations may have changed, or carries `paths: null` when any note's may have: after the index is filled or rebuilt, after a file is created, renamed or deleted, after the registry changes, and after every change while the registry holds a composition rule, since a derived relation can change when a note several links away does.
 
+While files are created, renamed or deleted in a row, as when a folder is renamed, the first one fires the event at once and the rest share one event, fired once the vault has been quiet for 2 seconds, or every 30 seconds until it is. A query in between is still answered from the current files.
+
 ```code-button
 ---
 caption: Start listening for relation changes
