@@ -8,6 +8,10 @@ body:
     attributes:
       value: |
         ## Feature Request
+
+        > [!WARNING]
+        >
+        > Write the feature request in English, even when the request concerns another language or a translation. All attachments (screenshots, videos, sample vaults) must be in English too. Exception: examples and attachments that show a problem with non-English text. Non-English feature requests may be closed.
   - type: textarea
     attributes:
       label: Description
