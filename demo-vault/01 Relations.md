@@ -19,14 +19,14 @@ Open either note with the relations pane showing, and the other one is listed un
 
 Inline fields are not an Obsidian feature. The syntax comes from the `Dataview` plugin, and `Datacore`, a newer query plugin by the same author, reads all three forms too. Without one of them installed, this markup adds nothing beyond the relation `Labelled Links` reads from it: Obsidian shows it as typed text, and nothing else in the vault reads it. With `Dataview` or `Datacore`, the same fields also become metadata you can query. `Datacore` indexes them unless you turn off its **Inline fields** setting, and leaves them looking as you typed them.
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Install Dataview
 ---
 await require('/demoSetup.ts').installDataview(app);
 ```
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Install Datacore
 ---
@@ -59,7 +59,7 @@ A link that is neither, like the plain link to [Carol](<./Materials/01 Relations
 
 The index updates itself as you edit, rename and delete notes. If it ever looks wrong, rebuild it: every note is read again and a notice says how many relations it found.
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Rebuild the relation index
 ---

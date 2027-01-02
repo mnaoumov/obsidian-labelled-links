@@ -73,7 +73,7 @@ declare module 'obsidian' {
   }
 }
 
-// Shared code for every `code-button` in this vault, so each note's button stays a one-liner instead of a
+// Shared code for every `codescript-toolkit-button` in this vault, so each note's button stays a one-liner instead of a
 // Block copy-pasted across notes.
 //
 // The plugin id has to match `manifest.json` exactly: commands are keyed by it, and so is `data.json`.

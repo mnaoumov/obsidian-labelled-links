@@ -1,6 +1,6 @@
 import { registerDemoVaultButtonSuite } from '@mnaoumov/obsidian-dev-toolkit/demo-vault-buttons';
 
-// Clicks every `code-button` in `demo-vault/` against a real Obsidian. A button fails at CLICK time -- a
+// Clicks every `codescript-toolkit-button` in `demo-vault/` against a real Obsidian. A button fails at CLICK time -- a
 // Wrong `require('/demoSetup.ts')` path, or an API that changed shape under it -- so no other gate can
 // Catch it: `lint:md` reads the markdown and the coverage suite checks the authoring conventions, and
 // Neither executes anything.

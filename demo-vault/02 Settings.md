@@ -17,7 +17,7 @@ The Family preset models kinship with nothing but the mechanisms above, so you c
 
 A spouse is a current, living partner: `spouse = partnership[!divorceDate] -> partner[!deathDate]`. A partnership with a `divorceDate` gives an `exSpouse` instead, and a partner with a `deathDate` a `lateSpouse`. A step-parent is a parent's spouse who is not one's own parent: `stepParent = parent -> spouse except parent`. Other relatives keep the deceased, since a grandparent who has died is still a grandparent.
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Include the Family preset and open Lily
 ---
@@ -41,7 +41,7 @@ colleague = manager -> report
 
 Add a pair to the registry without leaving this note. The change applies live, so there is no reload, and the incoming relations are relabelled straight away without re-reading any note.
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Add "employee <-> employer" to the registry
 ---
@@ -52,7 +52,7 @@ Manual equivalent: add the line `employee <-> employer` to **Relation registry**
 
 When you are done, put the default registry back:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Reset the registry to its default
 ---
@@ -65,7 +65,7 @@ Manual equivalent: delete the line you added, and switch off any preset you incl
 
 Add two rules: `aunt`, a parent's sibling, and `sibling-in-law`, a spouse's sibling or a sibling's spouse. Nothing in the notes changes, yet [Erin](<./Materials/01 Relations/Erin.md>) now has an aunt, Carol, because Erin's parent Dan lists Carol as his sibling, and [Alice](<./Materials/01 Relations/Alice.md>) has Carol as her sibling-in-law through her spouse Dan. See them in the **Derived** section of [03 Relations pane](<./03 Relations pane.md>).
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Add the "aunt" and "sibling-in-law" rules
 ---
@@ -80,7 +80,7 @@ Use the reset button above to take them out again.
 
 Carol names Alice as her `mentor`. Declare `mentor` a kind of `teacher`, then ask the API for Carol's teachers: the narrow query returns nothing, since no note writes `teacher`, and the wide one returns Alice.
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Add "mentor < teacher" and ask for Carol's teachers
 ---

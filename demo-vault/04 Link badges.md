@@ -4,7 +4,7 @@ A labelled link carries its label on the link itself: a small badge right after 
 
 ## See a badge in Reading view
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Open Alice in Reading view
 ---
@@ -22,7 +22,7 @@ The second line is the inverse, read from the registry in [02 Settings](<./02 Se
 
 ## See it in Live Preview
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Open Alice in Live Preview
 ---
@@ -46,7 +46,7 @@ The badge sits after the link while you edit. Type around it and it moves with t
 
 A labelled link still gets its badge when the registry has no inverse for its label. Carol's `mentor` link to Alice is one.
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Open Carol in Reading view
 ---
