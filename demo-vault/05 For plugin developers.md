@@ -8,7 +8,7 @@ Everything a consumer needs is declared in the plugin's repo-root `api.d.ts`, wh
 
 `labelledLinksApi.getRelations` hands back every relation of a note, outgoing first, as a fresh array of plain objects. Each one says its `direction`, its `label` as seen from the queried note, the `linkLabel` written in the source, and the `sourcePath` and `targetPath`.
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Get Alice's relations
 ---
@@ -19,7 +19,7 @@ Manual equivalent: open [Alice](<./Materials/01 Relations/Alice.md>) with the re
 
 The notice lists her `child` relation to Bob and her `spouse` relation to Dan. Pass `direction` and `label` to filter, ignoring case. Bob's incoming relations carry the inverse label, so Alice's `child` link comes back as `parent`:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Get Bob's incoming relations
 ---
@@ -30,7 +30,7 @@ Manual equivalent: open [Bob](<./Materials/01 Relations/Bob.md>) and read the **
 
 `label: null` keeps only the plain links and backlinks, which the API returns alongside the labelled relations, from the same index:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Get Bob's plain links and backlinks
 ---
@@ -43,7 +43,7 @@ Manual equivalent: read the **Unlabelled** section of the pane on Bob.
 
 `labelledLinksApi.getDerivedRelations` hands back the relations the registry's composition rules derive, which `getRelations` never includes. Each one carries its rule's `label`, the `sourcePath` and `targetPath`, and the `steps`: the stored relations the chain went through, each shaped like a `getRelations` result. First add the two rules from [02 Settings](<./02 Settings.md>):
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Add the "aunt" and "sibling-in-law" rules
 ---
@@ -52,7 +52,7 @@ await require('/demoSetup.ts').addCompositionRules(app);
 
 Manual equivalent: add the lines `aunt = parent -> sibling` and `sibling-in-law = spouse -> sibling | sibling -> spouse` to **Relation registry**.
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Get Erin's derived relations
 ---
@@ -67,7 +67,7 @@ The notice lists `aunt -> Carol`, through `parent` (Dan) and `sibling` (Carol). 
 
 `labelledLinksApi.getInverseLabel` answers from the registry in [02 Settings](<./02 Settings.md>), ignoring case. It returns the label itself for a symmetric one, and `null` for a label the registry has no inverse for.
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Get the inverse of "child"
 ---
@@ -76,7 +76,7 @@ require('/demoSetup.ts').showInverseLabel(app, 'child');
 
 Manual equivalent: find the line `parent <-> child` in **Relation registry**.
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Get the inverse of "mentor"
 ---
@@ -85,7 +85,7 @@ require('/demoSetup.ts').showInverseLabel(app, 'mentor');
 
 Manual equivalent: look for `mentor` in **Relation registry**. It is not there, so the answer is `null`. `getRelations` still labels the incoming relation, with the written label itself: Alice's incoming relation from [Carol](<./Materials/01 Relations/Carol.md>) comes back as `mentor`.
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Get Alice's incoming relations
 ---
@@ -100,7 +100,7 @@ The `labelled-links:relations-changed` event fires on `app.workspace` after the 
 
 While files are created, renamed or deleted in a row, as when a folder is renamed, the first one fires the event at once and the rest share one event, fired once the vault has been quiet for 2 seconds, or every 30 seconds until it is. A query in between is still answered from the current files.
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Start listening for relation changes
 ---
@@ -111,7 +111,7 @@ Manual equivalent: the same `app.workspace.on(...)` call from your own plugin's 
 
 Now edit [Alice](<./Materials/01 Relations/Alice.md>), say by changing `spouse::` to `sibling::`, and a notice names her note and the notes she links to, whose incoming relations changed with it. Or rebuild the index, and the notice says any note may have changed:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Rebuild the relation index
 ---
@@ -122,7 +122,7 @@ Manual equivalent: run `Labelled Links: Rebuild relation index` from the Command
 
 When you are done, stop listening, and put Alice's line back if you changed it:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Stop listening for relation changes
 ---

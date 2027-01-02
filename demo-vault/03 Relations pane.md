@@ -4,7 +4,7 @@ The relations pane lists every relation of the note you are looking at, in both 
 
 ## Open it on Alice
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Open Alice and the relations pane
 ---
@@ -26,7 +26,7 @@ Click a note in the pane to open it, with `Ctrl` / `Cmd` held to open it in a ne
 
 ## Unlabelled links
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Open Bob and the relations pane
 ---
@@ -39,7 +39,7 @@ Bob has an incoming `parent` from Alice and a plain link to Carol, listed under 
 
 ## Derived relations
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Add the "aunt" rule and open Erin
 ---

@@ -7,7 +7,7 @@ import process from 'node:process';
 import { buildDemoVaultPopulate } from 'obsidian-integration-testing';
 import { createSetup } from 'obsidian-integration-testing/vitest-global-setup-plugin';
 
-// `CodeScript Toolkit` is what turns a ```code-button fence into a button, and its root-relative
+// `CodeScript Toolkit` is what turns a ```codescript-toolkit-button fence into a button, and its root-relative
 // `require('/demoSetup.ts')` into a call. In real use the in-vault `demo-vault-helper` installs it from
 // The community registry on first launch — a NETWORK step. Seeding the copy it already installed into the
 // In-repo demo vault keeps this run hermetic and independent of that bootstrap, which is why the suite
@@ -24,10 +24,9 @@ function populate(): PopulateFilesParams {
     demoVaultPath: join(getRootFolder() ?? process.cwd(), 'demo-vault'),
     injectPlugins: [{
       data: CODE_SCRIPT_TOOLKIT_SETTINGS,
-      // The demo vault's scripts wait on a plugin API through the `@mnaoumov/obsidian-lib` copy `CodeScript Toolkit`
-      // serves. This plugin publishes on obsidian-lib 6's registry, which it bundles only from 15.0.0, so an older copy
-      // left installed in a warm checkout is re-downloaded rather than reused.
-      minVersion: '15.0.0',
+      // The notes use the `codescript-toolkit-button` block, which `CodeScript Toolkit` knows only from 16.1.0, so an
+      // older copy left installed in a warm checkout is re-downloaded rather than reused.
+      minVersion: '16.1.0',
       pluginId: CODE_SCRIPT_TOOLKIT_PLUGIN_ID
     }]
   });
